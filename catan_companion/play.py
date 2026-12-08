@@ -13,9 +13,10 @@ HELP = """Commands (resources: brick lumber wool grain ore; dev: knight victory_
   lose A ore 1            A visibly loses cards (trade away, discard)
   build A city            A builds road/settlement/city/dev_card (pays cost)
   size A 5                A's public hand size is 5
-  passed A city           A could have built a city this turn but didn't
   steal A B               A steals a random card from B (you don't see which)
   stealme A ore           A steals ore from you / you steal ore from A (use 'lose A ore' for you stealing)
+  vibe A has ore 2.5      subjective tell: likelihood ratio 2.5 that A has ore (use <1 for 'seems not to')
+  vibe A can city 3       tell that A can afford a city
   hand A                  show belief about A's hand
   can A city              P(A can afford a city)
   has A ore 2             P(A holds >= 2 ore)
@@ -62,11 +63,16 @@ def run():
                 if a[1] == "dev_card": deck.draw_other(a[0])
                 show(a[0], players[a[0]])
             elif c == "size": players[a[0]].observe_hand_size(int(a[1])); show(a[0], players[a[0]])
-            elif c == "passed": players[a[0]].observe_passed_on(a[1]); show(a[0], players[a[0]])
             elif c == "steal":
                 players[a[1]].unknown_steal_out(); players[a[0]].unknown_gain(1)
                 show(a[0], players[a[0]]); show(a[1], players[a[1]])
             elif c == "stealme": players[a[0]].unknown_gain(1, {a[1]: 1e-9 + 1}) if False else players[a[0]].gain({a[1]: 1}); show(a[0], players[a[0]])
+            elif c == "vibe":
+                strength = float(a[3]) if len(a) > 3 else 2.0
+                if a[1] == "has": players[a[0]].observe_vibe("has", strength, resource=a[2])
+                elif a[1] == "can": players[a[0]].observe_vibe("can_afford", strength, item=a[2])
+                else: raise ValueError("vibe A has <resource> [ratio] | vibe A can <item> [ratio]")
+                show(a[0], players[a[0]])
             elif c == "hand": show(a[0], players[a[0]])
             elif c == "can": print(f"  P({a[0]} can afford {a[1]}) = {players[a[0]].prob_can_afford(a[1]):.3f}")
             elif c == "has":

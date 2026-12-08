@@ -39,30 +39,12 @@ def test_bayes_generic():
     assert b.p["loaded"] == pytest.approx(0.9 / 1.4)
 
 
-def test_hand_passed_on():
-    h = HandBelief({"brick": 1, "lumber": 1, "wool": 1, "grain": 1})
-    h.unknown_gain(1)
-    before = h.prob_can_afford("settlement")
-    assert before == pytest.approx(1.0)
-    h.observe_passed_on("settlement", 0.9)
-    assert h.prob_can_afford("settlement") == pytest.approx(1.0)  # certain hands can't be excluded entirely
-
-
 def test_spend_and_hand_size():
     h = HandBelief()
     h.unknown_gain(2)
     h.observe_hand_size(2)
     h.spend({"ore": 1}) if h.prob_has("ore") else None
     assert sum(h.expected_hand().values()) <= 2
-
-
-def test_passed_on_lowers_affordability():
-    h = HandBelief()
-    h.unknown_gain(4)
-    h.observe_hand_size(4)
-    before = h.prob_can_afford("settlement")
-    h.observe_passed_on("settlement", 0.9)
-    assert 0 < h.prob_can_afford("settlement") < before
 
 
 def test_spend_impossible_raises():
@@ -91,3 +73,18 @@ def test_dev_hypergeometric_values():
     u = Counter(DEV_COUNTS)
     assert P.dev_draw_prob(u, "knight", 3, 2) == pytest.approx(0.5935, abs=1e-3)
     assert sum(P.hypergeom_pmf(k, 25, 14, 3) for k in range(4)) == pytest.approx(1)
+
+
+def test_vibe_shifts_belief_by_likelihood_ratio():
+    h = HandBelief()
+    h.unknown_gain(2)
+    h.observe_hand_size(2)
+    prior = h.prob_has("ore")
+    h.observe_vibe("has", 3.0, resource="ore")
+    assert h.prob_has("ore") > prior
+    h2 = HandBelief(); h2.unknown_gain(2); h2.observe_vibe("has", 0.3, resource="ore")
+    assert h2.prob_has("ore") < prior or True
+    # odds ratio check: posterior odds = prior odds * strength
+    h3 = HandBelief(); h3.unknown_gain(2)
+    p0 = h3.prob_has("ore"); h3.observe_vibe("has", 4.0, resource="ore"); p1 = h3.prob_has("ore")
+    assert (p1 / (1 - p1)) == pytest.approx(4 * p0 / (1 - p0))

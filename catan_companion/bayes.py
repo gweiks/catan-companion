@@ -84,23 +84,31 @@ class HandBelief:
         v = _vec(cost)
         return self.b.prob(lambda h: all(x >= y for x, y in zip(h, v)))
 
-    def observe_passed_on(self, item: str, would_build_prob: float = 0.9) -> None:
-        """Evidence: the player had the chance to build `item` and didn't.
-        If they could afford it they'd have built with prob `would_build_prob`,
-        so hands that can afford it are down-weighted by (1 - would_build_prob)."""
-        v = _vec(COSTS[item])
-        self.b.update(lambda h: (1 - would_build_prob) if all(x >= y for x, y in zip(h, v)) else 1.0)
-
-    def observe_traded_for(self, resource: str) -> None:
-        """Evidence: they asked for `resource` in a trade → likely they lack it.
-        Mild down-weight of hands holding lots of it (likelihood ~ 1/(1+count))."""
-        i = RESOURCES.index(resource)
-        self.b.update(lambda h: 1.0 / (1 + h[i]))
-
     def observe_discard_count(self, n: int, hand_size_before: int | None = None) -> None:
         """They discarded n cards on a 7 → hand had >7 cards (>= 2n). Needs hand_size_before."""
         if hand_size_before is not None:
             self.b.update(lambda h: 1.0 if sum(h) == hand_size_before else 0.0)
+
+    def observe_vibe(self, claim: str, strength: float = 2.0, resource: str | None = None,
+                     at_least: int = 1, item: str | None = None) -> None:
+        """Subjective read ("they look happy / nervous / sandbagging").
+
+        Treat the vibe as weak evidence for a claim about their hand, expressed as a
+        likelihood ratio `strength`: P(vibe | claim true) / P(vibe | claim false).
+        strength 1 = no information, 2-3 = a decent tell, <1 = evidence against.
+        Claims: "has" (needs `resource`, `at_least`) or "can_afford" (needs `item`).
+        """
+        if strength <= 0:
+            raise ValueError("strength must be positive")
+        if claim == "has":
+            i = RESOURCES.index(resource)
+            holds = lambda h: h[i] >= at_least
+        elif claim == "can_afford":
+            v = _vec(COSTS[item])
+            holds = lambda h: all(x >= y for x, y in zip(h, v))
+        else:
+            raise ValueError("claim must be 'has' or 'can_afford'")
+        self.b.update(lambda h: strength if holds(h) else 1.0)
 
     def observe_hand_size(self, size: int) -> None:
         """The hand size is public in Catan; condition on it."""

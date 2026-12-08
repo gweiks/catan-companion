@@ -39,8 +39,8 @@ def cmd_demo(a):
     h = HandBelief()
     h.gain({"brick": 1, "lumber": 1, "wool": 1, "grain": 1, "ore": 2})
     print("Start:", {k: round(v, 2) for k, v in h.expected_hand().items()})
-    h.observe_passed_on("settlement")
-    print("They declined to build a settlement; P(can afford one):", round(h.prob_can_afford("settlement"), 3))
+    h.observe_hand_size(6)
+    print("P(can afford a settlement):", round(h.prob_can_afford("settlement"), 3))
 
 
 def cmd_play(a):
