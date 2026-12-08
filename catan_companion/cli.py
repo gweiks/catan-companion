@@ -43,6 +43,14 @@ def cmd_demo(a):
     print("P(can afford a settlement):", round(h.prob_can_afford("settlement"), 3))
 
 
+def cmd_seven(a):
+    print(f"{a.players} players, {a.players - 1 + int(a.mine)} rolls before your next turn "
+          f"(P(no 7) = {P.prob_no_seven(a.players - 1 + int(a.mine)):.3f})")
+    print("hand  P(forced discard)  cards lost if one 7  expected lost")
+    for r in P.seven_table(a.hands, a.players, a.mine):
+        print(f"{r['hand']:>4}  {r['p_forced_discard']:>16.3f}  {r['cards_lost_if_one_seven']:>19}  {r['expected_cards_lost']:>13.2f}")
+
+
 def cmd_play(a):
     from .play import run
     run()
@@ -55,6 +63,7 @@ def main(argv=None):
     s = sub.add_parser("hit"); s.add_argument("numbers", type=int, nargs="+"); s.add_argument("--rolls", type=int, default=6); s.set_defaults(f=cmd_hit)
     s = sub.add_parser("dev"); s.add_argument("--played", nargs="*", choices=list(DEV_COUNTS)); s.add_argument("--mine", nargs="*", choices=list(DEV_COUNTS)); s.add_argument("--draws", type=int, default=1); s.set_defaults(f=cmd_dev)
     s = sub.add_parser("demo"); s.set_defaults(f=cmd_demo)
+    s = sub.add_parser("seven"); s.add_argument("hands", type=int, nargs="*", default=list(range(4, 16))); s.add_argument("--players", type=int, default=4); s.add_argument("--mine", action="store_true", help="count your own roll too"); s.set_defaults(f=cmd_seven)
     s = sub.add_parser("play"); s.set_defaults(f=cmd_play)
     a = ap.parse_args(argv)
     a.f(a)

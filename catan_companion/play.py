@@ -21,6 +21,7 @@ HELP = """Commands (resources: brick lumber wool grain ore; dev: knight victory_
   can A city              P(A can afford a city)
   has A ore 2             P(A holds >= 2 ore)
   dev buy A | dev mine knight | dev play A knight | dev                dev deck
+  seven 9 [players]       odds of surviving 7s until your next turn with a 9-card hand
   roll 6 8                odds for numbers: per roll, within 5 rolls, 7-race
   help | quit"""
 
@@ -85,6 +86,10 @@ def run():
                 u = deck.unseen()
                 print("  unseen:", dict(u), "| in deck:", deck.deck_remaining, "| hidden in hands:", dict(deck.held))
                 print("  next draw:", {k: round(v, 3) for k, v in deck.next_draw_probs().items()})
+            elif c == "seven":
+                r = P.seven_report(int(a[0]), int(a[1]) if len(a) > 1 else 4)
+                print(f"  {r['rolls']} rolls: P(no 7) {r['p_no_seven']:.3f} | P(forced discard) {r['p_forced_discard']:.3f} | "
+                      f"lose {r['cards_lost_if_one_seven']} if one 7 | expected lost {r['expected_cards_lost']:.2f}")
             elif c == "roll":
                 nums = [int(x) for x in a]
                 print(f"  cards/roll {P.hex_production_per_roll(nums):.3f} | hit in 5 rolls {P.prob_number_hit_within(nums, 5):.3f} | "

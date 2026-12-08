@@ -78,3 +78,50 @@ def prob_steal_resource(hand: dict[str, float] | Counter, resource: str) -> floa
     """P(a random steal from a known hand yields `resource`)."""
     n = sum(hand.values())
     return hand.get(resource, 0) / n if n else 0.0
+
+
+# ---- surviving the 7s between your turns ----
+P_SEVEN = 6 / 36
+
+
+def prob_no_seven(rolls: int) -> float:
+    """P(no 7 in `rolls` rolls)."""
+    return (1 - P_SEVEN) ** rolls
+
+
+def discard_after_sevens(hand: int, sevens: int) -> tuple[int, int]:
+    """Apply `sevens` consecutive 7s to a hand: with >7 cards you discard floor(n/2).
+    Returns (final_hand, total_discarded)."""
+    n, lost = hand, 0
+    for _ in range(sevens):
+        if n > 7:
+            d = n // 2
+            n -= d
+            lost += d
+    return n, lost
+
+
+def seven_report(hand: int, players: int = 4, include_my_roll: bool = False) -> dict:
+    """Risk to a player holding `hand` cards until their next turn.
+
+    Rolls before your turn again = the other (players-1) rolls, plus your own
+    roll at the start of your turn if include_my_roll.
+    """
+    k = players - 1 + (1 if include_my_roll else 0)
+    p0 = prob_no_seven(k)
+    exp_lost = 0.0
+    for s in range(k + 1):
+        pr = comb(k, s) * P_SEVEN ** s * (1 - P_SEVEN) ** (k - s)
+        exp_lost += pr * discard_after_sevens(hand, s)[1]
+    return {
+        "hand": hand,
+        "rolls": k,
+        "p_no_seven": p0,
+        "p_forced_discard": (1 - p0) if hand > 7 else 0.0,
+        "expected_cards_lost": exp_lost,
+        "cards_lost_if_one_seven": discard_after_sevens(hand, 1)[1],
+    }
+
+
+def seven_table(hands=range(4, 16), players: int = 4, include_my_roll: bool = False) -> list[dict]:
+    return [seven_report(h, players, include_my_roll) for h in hands]

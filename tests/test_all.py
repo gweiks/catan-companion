@@ -88,3 +88,13 @@ def test_vibe_shifts_belief_by_likelihood_ratio():
     h3 = HandBelief(); h3.unknown_gain(2)
     p0 = h3.prob_has("ore"); h3.observe_vibe("has", 4.0, resource="ore"); p1 = h3.prob_has("ore")
     assert (p1 / (1 - p1)) == pytest.approx(4 * p0 / (1 - p0))
+
+
+def test_seven_math():
+    assert P.prob_no_seven(3) == pytest.approx((5 / 6) ** 3)
+    assert P.discard_after_sevens(7, 1) == (7, 0)
+    assert P.discard_after_sevens(9, 1) == (5, 4)
+    assert P.discard_after_sevens(12, 2) == (6, 6)   # 12 -> 6, then 6 <= 7 safe
+    r = P.seven_report(9, players=4)
+    assert r["p_forced_discard"] == pytest.approx(1 - (5 / 6) ** 3)
+    assert P.seven_report(7)["expected_cards_lost"] == 0
