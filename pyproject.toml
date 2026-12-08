@@ -1,0 +1,20 @@
+[project]
+name = "catan-companion"
+version = "0.1.0"
+description = "Card tracking, probabilities, and a Bayesian belief updater for Settlers of Catan"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+catan = "catan_companion.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["catan_companion"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
