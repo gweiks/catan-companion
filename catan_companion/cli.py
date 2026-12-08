@@ -43,6 +43,11 @@ def cmd_demo(a):
     print("They declined to build a settlement; P(can afford one):", round(h.prob_can_afford("settlement"), 3))
 
 
+def cmd_play(a):
+    from .play import run
+    run()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="catan")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -50,6 +55,7 @@ def main(argv=None):
     s = sub.add_parser("hit"); s.add_argument("numbers", type=int, nargs="+"); s.add_argument("--rolls", type=int, default=6); s.set_defaults(f=cmd_hit)
     s = sub.add_parser("dev"); s.add_argument("--played", nargs="*", choices=list(DEV_COUNTS)); s.add_argument("--mine", nargs="*", choices=list(DEV_COUNTS)); s.add_argument("--draws", type=int, default=1); s.set_defaults(f=cmd_dev)
     s = sub.add_parser("demo"); s.set_defaults(f=cmd_demo)
+    s = sub.add_parser("play"); s.set_defaults(f=cmd_play)
     a = ap.parse_args(argv)
     a.f(a)
 
